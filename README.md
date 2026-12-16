@@ -1,4 +1,4 @@
-# nms-free-detection-heads
+# Object detection heads without NMS
 
 A dependency-light simulator and teaching lab that contrasts the two ways an
 object detector can turn raw head outputs into final boxes.
@@ -37,7 +37,7 @@ low-confidence background predictions that a plain score threshold removes.
   hyper-parameter with no principled default. The sweep in this lab moves F1
   by roughly 0.6 across a reasonable range of values -- a knob that has to
   travel with the model and be re-tuned per dataset.
-* **NMS costs CPU time that scales with the scene.** It is `O(n^2)` pairwise
+* **NMS costs CPU time that scales with the scene.** It is $`O(n^2)`$ pairwise
   IoU in the worst case, so post-processing gets *slower on harder images* --
   the opposite of what a latency budget on an edge device wants.
 * **NMS behaves differently across deployment targets.** Tie-breaking, IoU
@@ -92,33 +92,7 @@ nms-free-detection-heads/
 
 ## How the pieces fit
 
-```mermaid
-flowchart TD
-    S["scene.make_scene<br/>synthetic ground truth<br/>crowding parameter"] --> OM
-    S --> OO
-
-    subgraph HEADS["heads.py — simulated head outputs"]
-        OM["one_to_many_head<br/>K redundant boxes per object"]
-        OO["one_to_one_head<br/>1 box per object<br/>padded to 300 slots"]
-    end
-
-    OM --> A1["pipelines.NMSPipeline<br/>score threshold"]
-    A1 --> A2["nms.greedy_nms /<br/>class_aware_nms / soft_nms<br/>O(n²) pairwise IoU, CPU,<br/>outside the network"]
-    A2 --> A3["top-k truncate"]
-    A3 --> R1["PipelineResult"]
-
-    OO --> B1["pipelines.EndToEndPipeline<br/>score threshold"]
-    B1 --> B2["sort + top-k slice<br/>no IoU suppression,<br/>no IoU threshold"]
-    B2 --> R2["PipelineResult"]
-
-    R1 --> M["metrics.evaluate<br/>greedy IoU matching →<br/>precision / recall / F1 / AP"]
-    R2 --> M
-    R1 --> B["bench.time_pipeline<br/>wall-clock ms + iou_ops / sort_ops"]
-    R2 --> B
-
-    M --> OUT["demo.py<br/>tables + PNG figures in output/"]
-    B --> OUT
-```
+![Object detection heads without NMS workflow from scene.make_scene to demo.py](docs/architecture.svg)
 
 ## Running it
 
